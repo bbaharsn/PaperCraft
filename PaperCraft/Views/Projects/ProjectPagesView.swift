@@ -6,7 +6,7 @@
 import SwiftData
 import SwiftUI
 
-/// Proje açılınca görünen ekran: sayfalar ızgara halinde, sonda yeni sayfa kartı.
+/// Proje açılınca görünen ekran: sayfalar ızgara halinde, sonda yeni sayfa ve görselden sayfa kartları.
 /// Karta dokununca o sayfa editörde açılır; uzun basınca yeniden adlandırılır ya da silinir.
 struct ProjectPagesView: View {
     let project: Project
@@ -45,6 +45,7 @@ struct ProjectPagesView: View {
                         pageCard(record)
                     }
                     addCard
+                    ImportScreenCard(project: project, onOpen: onOpen)
                 }
                 .padding(isEmbedded ? 28 : 20)
             }

@@ -75,13 +75,13 @@ final class Project {
         sortedScreens.map { $0.screen ?? PrototypeScreen(name: "Sayfa") }
     }
 
-    /// Sona boş bir sayfa ekler: "Sayfa 2", "Sayfa 3"…
+    /// Sona yeni bir sayfa ekler: "Sayfa 2", "Sayfa 3"… Eleman verilmezse sayfa boş olur.
     @discardableResult
-    func addScreen() -> ScreenRecord {
+    func addScreen(elements: [CanvasElement] = []) -> ScreenRecord {
         let names = previewScreens.map(\.name)
         var number = sortedScreens.count + 1
         while names.contains("Sayfa \(number)") { number += 1 }
-        let record = ScreenRecord(screen: PrototypeScreen(name: "Sayfa \(number)"),
+        let record = ScreenRecord(screen: PrototypeScreen(name: "Sayfa \(number)", elements: elements),
                                   order: (sortedScreens.last?.order ?? -1) + 1)
         screens?.append(record)
         updatedAt = .now
