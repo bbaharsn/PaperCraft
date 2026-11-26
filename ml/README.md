@@ -87,3 +87,11 @@ Son beşi **augmentation**: aynı resmi küçük değişikliklerle göstererek m
 ```
 text  precision 0.80  recall 0.75  mAP50 0.78  mAP50-95 0.55   # örnek satır
 ```
+
+## 5. Core ML'e aktarma
+
+```bash
+.venv/bin/python export.py   # best.pt -> PaperCraft/Resources/ML/PaperCraftDetector.mlpackage
+```
+
+Eğitilmiş `best.pt`, iPhone'da çalışan Core ML formatına çevrilir. `nms=True` ile aynı yeri gösteren üst üste binen kutuları eleyen adım (NMS) modelin içine gömülür; böylece Swift tarafında bu temizliği yazmak gerekmez, Vision doğrudan temiz kutuları verir. Ultralytics Core ML çıktısını 80 sınıfa doldurur: etiket listesinde 8 gerçek sınıftan sonra `8`…`79` adlı sahte sınıflar bulunur, hiç tespit edilmezler.

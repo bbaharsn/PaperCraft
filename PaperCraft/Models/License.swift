@@ -22,6 +22,10 @@ struct License: Identifiable, Hashable {
                 fileName: "FluentEmoji-LICENSE"),
         License(name: "Bricolage Grotesque", detail: "Logo yazı tipi · SIL Open Font License 1.1",
                 fileName: "BricolageGrotesque-OFL"),
+        License(name: "VINS", detail: "Arayüz tespit modeli eğitim verisi · Apache-2.0",
+                fileName: "VINS-LICENSE"),
+        License(name: "Ultralytics YOLO", detail: "Arayüz tespit modeli · AGPL-3.0",
+                fileName: "Ultralytics-AGPL"),
     ]
 
     /// Lisans metni; dosya bulunamazsa `nil`.
