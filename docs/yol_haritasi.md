@@ -134,7 +134,7 @@ Bu analizden çıkan eksikler (önem sırasıyla):
 ## Phase 4: Kamera & Yapay Zeka Entegrasyonu (iPhone)
 > **Amaç:** Kağıttaki çizimi algılayıp Canvas'a besleyen akışı uçtan uca çalıştırmak.
 
-- [ ] **Görsel Yakalama:** *(`PhotosPicker` görsel elemanında fotoğraf yüklemek için zaten kullanılıyor; burada çizimi seçmek için yeniden kullanılabilir.)*
+- [ ] **Görsel Yakalama:** *(Kısmen: proje sayfalarındaki "Görselden sayfa" kartı bir ekran görüntüsünden sayfa oluşturuyor. Kendi eğittiğimiz cihaz içi model (YOLO → Core ML, `ElementDetector`) elemanları buluyor, `VNRecognizeTextRequest` gerçek yazıları okuyor, pikseller sayfa, buton ve yazı renklerini veriyor, durum çubuğu atılıyor. Eksik: kamera taraması kodda hazır (`DocumentScanner`) ama kapalı, çünkü model kamera fotoğraflarında zayıf; görseldeki fotoğraflar (avatar vb.) boş görsel olarak geliyor; checkbox ve slider tanınmıyor. **Yön değişti (2026-12-05):** YOLO yolu bırakılıyor; yerine Gözcü → Mimar → Usta hattı geliyor (`docs/superpowers/specs/2026-12-05-llm-pipeline-data-design.md`). Gözcü Qwen3-VL-8B + LoRA (bulut), Mimar `ml/mimar.py` ve Usta `ml/build_usta.py` kod. Gözcü tam eğitimi test setinde f1 0.68; zayıf nokta küçük ikonlar (ayrıntı: `ml/results.md`). Eksik: Gözcü'yü tam boyutlu görselle yeniden eğitmek, sunucu (vLLM), uygulamayı sunucuya bağlayıp eski YOLO kodunu kaldırmak.)*
   * `VisionKit` — `VNDocumentCameraViewController`: kağıdı otomatik algılar, perspektifi düzeltir ve kırpar.
   * `PhotosPicker`: mevcut fotoğraflardan seçim.
   * Info.plist: `NSCameraUsageDescription` metni.
