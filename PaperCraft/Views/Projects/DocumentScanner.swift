@@ -36,7 +36,7 @@ struct DocumentScanner: UIViewControllerRepresentable {
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController,
                                           didFinishWith scan: VNDocumentCameraScan) {
-            guard scan.pageCount > 0, let image = scan.imageOfPage(at: 0).cgImage else {
+            guard scan.pageCount > 0, let image = ScannedPage.uprightImage(scan.imageOfPage(at: 0)) else {
                 onCancel()
                 return
             }

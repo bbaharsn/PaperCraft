@@ -77,11 +77,12 @@ final class Project {
 
     /// Sona yeni bir sayfa ekler: "Sayfa 2", "Sayfa 3"… Eleman verilmezse sayfa boş olur.
     @discardableResult
-    func addScreen(elements: [CanvasElement] = []) -> ScreenRecord {
+    func addScreen(elements: [CanvasElement] = [], background: ScreenBackground? = nil) -> ScreenRecord {
         let names = previewScreens.map(\.name)
         var number = sortedScreens.count + 1
         while names.contains("Sayfa \(number)") { number += 1 }
-        let record = ScreenRecord(screen: PrototypeScreen(name: "Sayfa \(number)", elements: elements),
+        let screen = PrototypeScreen(name: "Sayfa \(number)", elements: elements, background: background)
+        let record = ScreenRecord(screen: screen,
                                   order: (sortedScreens.last?.order ?? -1) + 1)
         screens?.append(record)
         updatedAt = .now
