@@ -21,4 +21,5 @@ ml/data/
 ml/runs/
 ml/.venv/
 *.pt
-ml/runs-train.log
+ml/runs-train*.log
+.gstack/
