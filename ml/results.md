@@ -160,3 +160,31 @@ Loss 0.96 → ~0.33 (50. adımdan sonra yatay, 2. tur küçük düşüş). Ölç
 - Gerçek zayıflık küçük ikonlar: `symbol` recall 0.35 (0316'daki ">" okları kaçmış). Yüksekliği ekranın %2,5'inden küçük öğelerin %65'i bulunuyor, büyüklerin %81'i.
   Olası sebep: görseller yarı boyutta (414×896) verildi.
 - İyi türler: switch 0.95, textField 0.89, tabBar 0.92, navigationBar 0.82 recall.
+
+## Gözcü 2. tam eğitim (3/4 boyut + kutulu ekranlar 2 kat) — 2026-12-07
+
+**Kurulum:** v1 ile aynı, iki fark: görseller 621×1344 (önce 414×896), kutu (`box`) içeren 263 ekran eğitimde iki kez (959 örnek). Test seti aynı 149 ekran (`build_kaggle.py --scale 0.75`, `kaggle/gozcu_tam_v2.ipynb`). Eğitim ~3 sa 17 dk, sınav 6,2 sa.
+
+| | precision | recall | f1 |
+|---|---|---|---|
+| Tümü (149) v1 → v2 | 0.705 → 0.708 | 0.684 → 0.702 | 0.679 → **0.693** |
+| Kolay (<40 öğe) | 0.708 | 0.705 | 0.695 |
+| Kalabalık (≥40 öğe, 4 ekran) | 0.709 | 0.613 | 0.641 |
+
+Tür bazında recall / precision (v1 → v2):
+
+| tür | n | recall | precision |
+|---|---|---|---|
+| text | 1010 | 0.68 → 0.73 | 0.70 → 0.76 |
+| symbol | 350 | 0.35 → 0.41 | 0.62 → 0.70 |
+| button | 348 | 0.74 → 0.72 | 0.47 → 0.52 |
+| image | 222 | 0.70 → 0.72 | 0.69 → 0.71 |
+| switch | 64 | 0.95 → 0.75 | 0.97 → 1.00 |
+| box | 56 | 0.43 → 0.46 | 0.63 → **0.31** |
+| textField | 45 | 0.89 → 0.82 | 0.87 → 0.79 |
+
+- Okunamayan cevap: 1 / 149.
+- Büyük görsel küçük öğelere yaradı: text ve symbol yükseldi.
+- Kutulu ekranları tekrarlamak kutuyu çözmedi: recall neredeyse aynı, ama model artık her yere kutu diyor (precision yarıya indi). Kutu için piksel tabanlı kod daha umut verici.
+- Switch recall düştü (0.95 → 0.75); sebebi bakılmadı.
+- Karar: v2 kullanılacak (`data/muianno/gozcu_tam_v2/gozcu_lora`, git dışı).
