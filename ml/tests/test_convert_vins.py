@@ -51,3 +51,8 @@ def test_parse_voc(tmp_path):
     xml = tmp_path / "wf_0.xml"
     xml.write_text(VOC_XML)
     assert parse_voc(xml) == (375, 667, [("Image", 168, 263, 209, 305)])
+
+
+def test_map_drops_full_screen_background_image():
+    boxes = [("BackgroundImage", 0, 0, 375, 667), ("Image", 10, 10, 60, 60)]
+    assert map_and_filter(boxes) == [("image", 10, 10, 60, 60)]

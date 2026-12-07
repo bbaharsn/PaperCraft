@@ -77,7 +77,8 @@ PaperCraft/
 | EditText | `textField` | |
 | Switch | `switch` | 232 örnek, zayıf olabilir |
 | Text | `text` | |
-| Image, BackgroundImage | `image` | |
+| Image | `image` | |
+| BackgroundImage | atılır | 623 kutunun 602si ekranın %60ından büyük. Model "ekran kadar kutu = görsel" öğrendi, uygulamada sayfanın arkasına dev bir görsel koydu (2026-11-26 deneme sonrası). |
 | Icon | `symbol` | |
 | Toolbar | `navigationBar` | 273 örnek, zayıf olabilir *(builder check sonrası benim kararım)* |
 | UpperTaskBar | atılır | Bu aslında telefonun **durum çubuğu** (saat, pil). Uygulama çubuğu değil. Eşlenseydi her ekranın tepesine ince bir nav bar sıkışırdı. |

@@ -12,7 +12,6 @@ LABEL_MAP = {
     "TextButton": "button",
     "EditText": "textField",
     "Image": "image",
-    "BackgroundImage": "image",
     "Icon": "symbol",
     "Card": "box",
     "Toolbar": "navigationBar",

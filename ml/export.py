@@ -1,7 +1,7 @@
 """Eğitilmiş YOLO ağırlıklarını Core ML modeline çevirir ve uygulamaya kopyalar.
 
 Kullanım:
-    .venv/bin/python export.py                    # runs/detect/vins/weights/best.pt
+    .venv/bin/python export.py                    # runs/detect/vins-2/weights/best.pt
     .venv/bin/python export.py yol/baska.pt
 """
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 from ultralytics import YOLO
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_WEIGHTS = HERE / "runs" / "detect" / "vins" / "weights" / "best.pt"
+DEFAULT_WEIGHTS = HERE / "runs" / "detect" / "vins-2" / "weights" / "best.pt"
 APP_MODEL = HERE.parent / "PaperCraft" / "Resources" / "ML" / "PaperCraftDetector.mlpackage"
 
 

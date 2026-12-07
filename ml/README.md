@@ -23,7 +23,8 @@ ml/.venv/bin/python -m pytest -q ml     # testler
 | Text | text |
 | TextButton | button |
 | EditText | textField |
-| Image, BackgroundImage | image |
+| Image | image |
+| BackgroundImage | atılır (ekranın tamamını kaplıyor, model "dev kutu = görsel" öğreniyordu) |
 | Icon | symbol |
 | Card | box |
 | Toolbar | navigationBar |
@@ -47,6 +48,11 @@ cd ml
 
 Çıktı `ml/data/{train,val,test}/{images,labels}/` altına yazılır (git'e girmez). Resimler kopyalanmaz, **symlink** olarak bağlanır: disk tasarrufu. Orijinal veri setine dokunulmaz.
 
+> **iCloud tuzağı:** `Documents` iCloud ile eşitleniyorsa, veriyi yeniden ürettikten sonra iCloud eski bağlantıları `… 2.jpg` adıyla geri getirebilir. Bu kopyaların etiketi olmadığı için ölçümde precision yarıya düşer. Yeniden üretince kontrol et ve varsa sil:
+> ```bash
+> find data -name "* 2.*" -type l -delete && rm -f data/*/labels.cache
+> ```
+
 ## 4. Eğitim ve metrikler
 
 **Ne yapıyoruz:** `yolo11n` modelini VINS ekran görüntüleriyle eğitiyoruz, sonra test setinde ölçüyoruz.
@@ -56,10 +62,10 @@ cd ml
 cd ml
 .venv/bin/python train.py            # tam eğitim, saatler sürer
 .venv/bin/python train.py --smoke    # 1 dakikalık deneme
-.venv/bin/python evaluate.py runs/detect/vins/weights/best.pt --split test
+.venv/bin/python evaluate.py runs/detect/vins-2/weights/best.pt --split test
 ```
 
-Çıktı `ml/runs/detect/vins/` altına yazılır (git'e girmez). `weights/best.pt` en iyi modeldir.
+Çıktı `ml/runs/detect/vins/` altına yazılır (git'e girmez). Klasör zaten varsa YOLO `vins-2`, `vins-3`… diye yeni bir klasör açar; şu an uygulamadaki model `vins-2`. `weights/best.pt` en iyi modeldir.
 
 ### Eğitim ayarları
 
