@@ -21,10 +21,11 @@ nonisolated enum GozcuAnswer {
             guard let dict = element as? [String: Any],
                   let raw = dict["bbox_2d"] as? [Any], raw.count == 4 else { return nil }
             let numbers = raw.compactMap { ($0 as? NSNumber).map { $0.doubleValue } }
-            guard numbers.count == 4 else { return nil }
-            let text = (dict["text"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            // Güvenilmez çıktı: sonsuz ya da devasa sayı Int'e çevrilirken çökertir
+            guard numbers.count == 4, numbers.allSatisfy({ $0.isFinite && abs($0) <= 1e6 }) else { return nil }
+            let caption = (dict["text"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             return GozcuItem(label: dict["label"] as? String ?? "",
-                             box: numbers.map { Int($0.rounded()) }, text: text)
+                             box: numbers.map { Int($0.rounded()) }, text: caption)
         }
     }
 }

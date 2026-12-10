@@ -27,5 +27,10 @@ struct GozcuAnswerTests {
         #expect(items == [GozcuItem(label: "image", box: [1, 2, 3, 5], text: nil)])
     }
 
+    @Test func hugeOrInfiniteNumbersDropTheItem() {
+        let items = GozcuAnswer.parse(#"[{"label":"text","bbox_2d":[1,2,3,1e30]},{"label":"image","bbox_2d":[1,2,3,4]}]"#)
+        #expect(items == [GozcuItem(label: "image", box: [1, 2, 3, 4], text: nil)])
+    }
+
     @Test func emptyListIsReadable() { #expect(GozcuAnswer.parse("[]") == []) }
 }
