@@ -6,9 +6,10 @@
 import CoreGraphics
 
 /// Ekran görüntüsünden sayfa çıkarır: Gözcü öğeleri bulur ve yazıları okur, Mimar toparlar,
-/// pikseller renkleri verir. Ağır iş; ana iş parçacığının dışında çağrılır.
+/// pikseller renkleri verir. Ağır iş; `@concurrent` olduğu için ana iş parçacığının dışında çalışır.
 nonisolated enum ScreenshotImporter {
 
+    @concurrent
     static func screen(from image: CGImage, client: GozcuClient, catalog: ComponentCatalog) async throws -> ImportedScreen {
         let items = Mimar.tidy(try await client.items(in: image))
         return assemble(items: items, pixels: ImagePixels(image),

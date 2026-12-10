@@ -110,14 +110,12 @@ struct ImportScreenCard: View {
             pickerItem = nil   // aynı fotoğraf tekrar seçilebilsin
         }
         do {
+            // Geçersiz adres fotoğraf yüklenmeden hemen düşsün
+            guard let client = GozcuClient(address: gozcuAddress) else { throw GozcuError.unreachable }
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            guard let client = GozcuClient(address: gozcuAddress) else { throw GozcuError.unreachable }
-            let device = project.device
-            // Tam boy görsel hiç açılmaz, küçük hali okunur
-            guard let image = Self.smallImage(from: data) else { throw CocoaError(.fileReadCorruptFile) }
-            let catalog = try ComponentCatalog.load().sized(for: device)
+            let (image, catalog) = try await Self.prepare(data: data, device: project.device)
             // Bu Task içinde beklenir; İptal doğrudan istemciye ulaşır
             let screen = try await ScreenshotImporter.screen(from: image, client: client, catalog: catalog)
             try Task.checkCancellation()
@@ -142,6 +140,13 @@ struct ImportScreenCard: View {
             return
         }
         onOpen(project.addScreen(elements: screen.elements, background: screen.background))
+    }
+
+    /// Küçük görseli açar ve kataloğu yükler; ağır olduğu için arka planda çalışır.
+    @concurrent
+    nonisolated private static func prepare(data: Data, device: DeviceKind) async throws -> (CGImage, ComponentCatalog) {
+        guard let image = smallImage(from: data) else { throw CocoaError(.fileReadCorruptFile) }
+        return (image, try ComponentCatalog.load().sized(for: device))
     }
 
     /// Fotoğrafı en uzun kenarı 2048 px olacak şekilde, yönünü düzelterek açar. İstemci bunu
