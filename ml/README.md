@@ -101,3 +101,34 @@ text  precision 0.80  recall 0.75  mAP50 0.78  mAP50-95 0.55   # örnek satır
 ```
 
 Eğitilmiş `best.pt`, iPhone'da çalışan Core ML formatına çevrilir. `nms=True` ile aynı yeri gösteren üst üste binen kutuları eleyen adım (NMS) modelin içine gömülür; böylece Swift tarafında bu temizliği yazmak gerekmez, Vision doğrudan temiz kutuları verir. Ultralytics Core ML çıktısını 80 sınıfa doldurur: etiket listesinde 8 gerçek sınıftan sonra `8`…`79` adlı sahte sınıflar bulunur, hiç tespit edilmezler.
+
+## 6. Gözcü'yü Mac'te çalıştırmak (MLX)
+
+**Ne yapıyoruz:** Kaggle'da eğitilen Gözcü'yü (Qwen3-VL-8B + LoRA) Apple'ın MLX altyapısıyla Mac'te çalıştırıyoruz.
+**Neden:** Bulut GPU'ya gerek kalmaz; simülatördeki uygulama Gözcü'ye `localhost` üzerinden sorar. Temel Qwen ilk açılışta Hugging Face'ten kendiliğinden iner (`~/.cache/huggingface/hub/`).
+
+```bash
+uv venv --python 3.12 ml/.venv-mlx            # YOLO ortamından ayrı
+uv pip install --python ml/.venv-mlx/bin/python mlx-vlm pytest
+cd ml
+# 1) Kaggle (PEFT) LoRA'sını MLX biçimine çevir
+.venv-mlx/bin/python gozcu_to_mlx.py data/muianno/gozcu_tam_v2/gozcu_lora data/muianno/gozcu_tam_v2/gozcu_lora_mlx
+# 2) Test ekranlarında dene, Kaggle sonucuyla karşılaştır
+.venv-mlx/bin/python gozcu_mlx.py 0031 --adapter data/muianno/gozcu_tam_v2/gozcu_lora_mlx
+.venv-mlx/bin/python gozcu_mlx.py --every 7 --model mlx-community/Qwen3-VL-8B-Instruct-8bit --adapter data/muianno/gozcu_tam_v2/gozcu_lora_mlx
+```
+
+Dönüşümde iki şey değişir: katman adları (`base_model.model.model.visual.X` → `vision_tower.X`) ve matris yönü (PEFT `lora_A (r, giriş)`, MLX `lora_a (giriş, r)`, yani `.T`).
+
+### Gözcü sunucusu
+
+`mlx-vlm`'in hazır sunucusu OpenAI biçiminde (`POST /v1/chat/completions`) konuşur. Yalnızca bu Mac'ten erişilsin diye `127.0.0.1`'e bağlanır.
+
+```bash
+.venv-mlx/bin/python -m mlx_vlm.server --host 127.0.0.1 --port 8080 \
+  --model mlx-community/Qwen3-VL-8B-Instruct-8bit \
+  --adapter-path data/muianno/gozcu_tam_v2/gozcu_lora_mlx
+.venv-mlx/bin/python gozcu_server_check.py 0031   # başka terminalde: bir ekran gönder, puanla
+```
+
+İstemci görseli **621×1344**'e küçültür (eğitim boyutu), PNG + base64 olarak `image_url` içinde ve eğitimdeki prompt'la gönderir: `temperature 0`, `max_tokens 3000`.

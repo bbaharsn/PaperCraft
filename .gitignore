@@ -20,6 +20,7 @@ graphify-out/
 ml/data/
 ml/runs/
 ml/.venv/
+ml/.venv-mlx/
 *.pt
 ml/runs-train*.log
 .gstack/

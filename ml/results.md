@@ -188,3 +188,28 @@ Tür bazında recall / precision (v1 → v2):
 - Kutulu ekranları tekrarlamak kutuyu çözmedi: recall neredeyse aynı, ama model artık her yere kutu diyor (precision yarıya indi). Kutu için piksel tabanlı kod daha umut verici.
 - Switch recall düştü (0.95 → 0.75); sebebi bakılmadı.
 - Karar: v2 kullanılacak (`data/muianno/gozcu_tam_v2/gozcu_lora`, git dışı).
+
+## Gözcü Mac'te (MLX) — 2026-12-10
+
+**Kurulum:** Gözcü v2 LoRA'sı `gozcu_to_mlx.py` ile MLX biçimine çevrildi, `mlx-vlm` 0.8.4 ile Apple M2 / 16 GB'ta çalıştırıldı. Aynı 149 test ekranı, aynı prompt, görseller 621×1344, `temperature 0` (`gozcu_mlx.py --every 1`). Temel model iki sıkıştırmayla denendi: Kaggle'da eğitim bitsandbytes 4-bit (NF4) üzerinde yapılmıştı; MLX'in kendi 4-bit ve 8-bit sürümleri kullanıldı.
+
+| 149 ekran | precision | recall | f1 | ekran başı | en yüksek bellek |
+|---|---|---|---|---|---|
+| Kaggle (v2) | 0.708 | 0.702 | **0.693** | — | — |
+| Mac, MLX 8-bit | 0.701 | 0.685 | **0.682** | 68 sn | 10,4 GB |
+| Mac, MLX 4-bit | 0.682 | 0.674 | **0.661** | 45 sn | 6,6 GB |
+
+Ekran ekran Kaggle'la kıyas (f1):
+
+| | aynı | Mac daha iyi | Kaggle daha iyi |
+|---|---|---|---|
+| 8-bit | 95 | 21 | 33 |
+| 4-bit | 70 | 31 | 48 |
+
+- Okunamayan cevap: ikisinde de 0 (Kaggle'da 1).
+- 8-bit Kaggle'a çok yakın (−0.011); 4-bit belirgin geride (−0.032). Fark sıkıştırmadan: LoRA NF4 üzerinde eğitildi, MLX 4-bit temel modeli farklı sıkıştırıyor, sınırdaki kararlar (ör. açılır pencerenin arkasındaki sayfa, resim mi kutu mu) değişiyor. 8-bit orijinal ağırlıklara daha yakın.
+- Kalabalık ekranlarda (4 ekran) Mac biraz daha iyi; örnek az, yorum yapılmamalı.
+- Dönüşüm doğrulandı: temel Qwen (eğitimsiz) 0031'de f1 0.00, Gözcü 1.00.
+- Sunucu (`mlx_vlm.server` + `gozcu_server_check.py`) doğrudan çalıştırmayla aynı puanı verdi (0031: 1.00, 0811: 0.83).
+- Ham çıktılar: `data/muianno/gozcu_mlx/test149_{8bit,4bit}.txt` (git dışı).
+- Açık karar: hız mı (4-bit, ~45 sn, 6,6 GB) doğruluk mu (8-bit, ~68 sn, 10,4 GB). Öneri: 8-bit; bir ekranın sayfaya dönüşmesi zaten tek seferlik bir iş.
