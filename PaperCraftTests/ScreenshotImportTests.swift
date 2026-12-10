@@ -6,9 +6,6 @@
 import CoreGraphics
 import Testing
 @testable import PaperCraft
-#if os(iOS)
-import UIKit
-#endif
 
 @MainActor
 struct ScreenshotImportTests {
@@ -25,10 +22,6 @@ struct ScreenshotImportTests {
         var element = catalog.makeElement(of: type)!
         element.frame = NormalizedFrame(x: x, y: y, width: w, height: h)
         return element
-    }
-
-    private func line(_ text: String, _ x: Double, _ y: Double, _ w: Double = 0.1, _ h: Double = 0.02) -> RecognizedLine {
-        RecognizedLine(text: text, frame: NormalizedFrame(x: x, y: y, width: w, height: h))
     }
 
     /// Tek renk zemin üstüne dikdörtgenler çizer; `rects` canvas gibi sol üstten, 0...1.
@@ -51,86 +44,59 @@ struct ScreenshotImportTests {
         return context.makeImage()!
     }
 
-    // MARK: - Yazı birleştirme
+    // MARK: - Öğelerden eleman
 
-    @Test func lineGoesIntoTheButtonItSitsIn() {
-        let button = element(.button, 0.1, 0.5, 0.8, 0.06)
-        let merged = TextMerger.merge([line("Giriş yap", 0.4, 0.52)], into: [button], catalog: catalog)
-        #expect(merged.count == 1)
-        #expect(merged[0].properties.text == "Giriş yap")
+    private func assemble(_ items: [GozcuItem]) -> ImportedScreen {
+        ScreenshotImporter.assemble(items: items, pixels: nil, imageWidth: 1179, imageHeight: 2556, catalog: catalog)
     }
 
-    @Test func textFieldGetsThePlaceholder() {
-        let field = element(.textField, 0.1, 0.3, 0.8, 0.05)
-        let merged = TextMerger.merge([line("E-posta", 0.15, 0.315)], into: [field], catalog: catalog)
-        #expect(merged[0].properties.placeholder == "E-posta")
+    @Test func itemBecomesElementWithFrameAndText() {
+        let screen = ScreenshotImporter.assemble(items: [GozcuItem(label: "button", box: [100, 500, 900, 560], text: "Devam")],
+                                                 pixels: nil, imageWidth: 1179, imageHeight: 2556, catalog: catalog)
+        #expect(screen.elements.map(\.type) == [.button])
+        #expect(screen.elements[0].frame == NormalizedFrame(x: 0.1, y: 0.5, width: 0.8, height: 0.06))
+        #expect(screen.elements[0].properties.text == "Devam")
     }
 
-    @Test func linesInOneElementAreJoinedTopToBottom() {
-        let text = element(.text, 0.1, 0.1, 0.8, 0.1)
-        let merged = TextMerger.merge([line("ikinci", 0.2, 0.15), line("birinci", 0.2, 0.11)],
-                                      into: [text], catalog: catalog)
-        #expect(merged[0].properties.text == "birinci\nikinci")
+    @Test func textFieldTextBecomesPlaceholder() {
+        let screen = assemble([GozcuItem(label: "textField", box: [100, 300, 900, 350], text: "Search")])
+        #expect(screen.elements[0].properties.placeholder == "Search")
     }
 
-    @Test func smallestContainingElementWins() {
-        let navigationBar = element(.navigationBar, 0, 0, 1, 0.12)
-        let button = element(.button, 0.8, 0.05, 0.15, 0.05)
-        let merged = TextMerger.merge([line("Düzenle", 0.82, 0.065)], into: [navigationBar, button], catalog: catalog)
-        #expect(merged[1].properties.text == "Düzenle")
-        #expect(merged[0].properties.text != "Düzenle")
+    @Test func unknownLabelsAreDropped() {
+        let screen = assemble([GozcuItem(label: "unknown", box: [100, 300, 900, 350], text: nil),
+                               GozcuItem(label: "checkbox", box: [100, 400, 900, 450], text: nil)])
+        #expect(screen.elements.isEmpty)
     }
 
-    @Test func lineOutsideEveryElementBecomesNewText() {
-        let image = element(.image, 0.1, 0.1, 0.3, 0.2)
-        let merged = TextMerger.merge([line("Merhaba", 0.5, 0.7, 0.2, 0.03)], into: [image], catalog: catalog)
-        #expect(merged.count == 2)
-        #expect(merged[1].type == .text)
-        #expect(merged[1].properties.text == "Merhaba")
-        #expect(merged[1].frame == NormalizedFrame(x: 0.5, y: 0.7, width: 0.2, height: 0.03))
+    @Test func largestElementComesFirst() {
+        let screen = assemble([GozcuItem(label: "text", box: [150, 320, 500, 350], text: "Hi"),
+                               GozcuItem(label: "box", box: [100, 300, 900, 600], text: nil)])
+        #expect(screen.elements.map(\.type) == [.box, .text])
     }
 
-    @Test func elementWithoutLinesKeepsCatalogText() {
-        let button = element(.button, 0.1, 0.5, 0.8, 0.06)
-        let merged = TextMerger.merge([], into: [button], catalog: catalog)
-        #expect(merged[0].properties.text == catalog.makeElement(of: .button)!.properties.text)
+    @Test func boxesAreClampedAndEmptyOnesDropped() {
+        let screen = assemble([GozcuItem(label: "box", box: [-20, 100, 1100, 150], text: nil),
+                               GozcuItem(label: "box", box: [500, 500, 500, 600], text: nil)])
+        #expect(screen.elements.count == 1)
+        #expect(screen.elements[0].frame.x == 0)
+        #expect(screen.elements[0].frame.width == 1)
     }
 
-    // MARK: - Yazı boyutu
-
-    @Test func styleFollowsLineHeight() {
-        #expect(TextSizer.style(forLineHeight: 41) == .largeTitle)   // 34 pt başlık
-        #expect(TextSizer.style(forLineHeight: 21) == .body)         // 17 pt gövde
-        #expect(TextSizer.style(forLineHeight: 18) == .caption)      // 15 pt: gövde taşardı
-        #expect(TextSizer.style(forLineHeight: 5) == .caption)
+    @Test func paragraphStaysBody() {
+        #expect(TextSizer.style(for: String(repeating: "x", count: 100), widthPoints: 350, heightPoints: 63) == .body)
+        #expect(TextSizer.style(for: "Welcome", widthPoints: 200, heightPoints: 41) == .largeTitle)
+        #expect(TextSizer.style(for: "Sign in", widthPoints: 100, heightPoints: 22) == .body)
+        #expect(TextSizer.style(for: "Terms", widthPoints: 60, heightPoints: 10) == .caption)
     }
 
-    @Test func textSizeComesFromTheLineNotTheBox() {
-        // Kutu çok uzun ama içindeki satır gövde boyutunda: dev yazı çıkmamalı
-        let tall = element(.text, 0.1, 0.1, 0.6, 120.0 / 852)
-        let merged = TextMerger.merge([line("Fotoğraf", 0.15, 0.15, 0.2, 21.0 / 852)], into: [tall], catalog: catalog)
-        #expect(merged[0].properties.textStyle == .body)
-    }
-
-    @Test func newTextFromLeftoverLineIsSized() {
-        let merged = TextMerger.merge([line("Sohbetler", 0.1, 0.1, 0.5, 41.0 / 852)], into: [], catalog: catalog)
-        #expect(merged[0].properties.textStyle == .largeTitle)
-    }
-
-    // MARK: - İç içe kutular
-
-    @Test func textInsideTextFieldIsDroppedSoTheFieldGetsTheLine() {
-        let field = element(.textField, 0.05, 0.3, 0.9, 0.05)
-        let inner = element(.text, 0.15, 0.31, 0.5, 0.03)
-        let image = element(.image, 0.1, 0.6, 0.3, 0.2)
-        let kept = NestedElementFilter.removingNested([field, inner, image])
-        #expect(kept.map(\.type) == [.textField, .image])
-    }
-
-    @Test func textOnlyTouchingAButtonIsKept() {
-        let button = element(.button, 0.1, 0.5, 0.3, 0.05)
-        let text = element(.text, 0.35, 0.5, 0.3, 0.05)   // yarısı dışarıda
-        #expect(NestedElementFilter.removingNested([button, text]).count == 2)
+    @Test func centeredTextIsCentered() {
+        let screen = assemble([GozcuItem(label: "text", box: [300, 100, 700, 130], text: "Hello"),
+                               GozcuItem(label: "text", box: [40, 200, 400, 230], text: "Hello")])
+        let aligns = screen.elements.map(\.properties.textAlignment)
+        #expect(aligns.contains(.center))
+        #expect(aligns.contains(.leading))
+        #expect(screen.elements.first { $0.frame.y < 0.15 }?.properties.textAlignment == .center)
     }
 
     // MARK: - Durum çubuğu
@@ -204,28 +170,11 @@ struct ScreenshotImportTests {
 
     @Test func assembleDropsStatusBarAndSetsBackground() throws {
         let pixels = try #require(ImagePixels(image(width: 390, height: 844, background: (0, 0, 0))))
-        // Vision kutusu alttan: y 0.97–0.99 = üstteki durum çubuğu
-        let boxes = [DetectedBox(label: "text", confidence: 0.9, visionBox: CGRect(x: 0.1, y: 0.97, width: 0.1, height: 0.02)),
-                     DetectedBox(label: "button", confidence: 0.9, visionBox: CGRect(x: 0.1, y: 0.4, width: 0.8, height: 0.06))]
-        let screen = ScreenshotImporter.assemble(boxes: boxes, lines: [line("21:04", 0.1, 0.01, 0.1, 0.02)],
-                                                 pixels: pixels, imageWidth: 390, imageHeight: 844, catalog: catalog)
+        // y 0.01–0.03 = üstteki durum çubuğu
+        let items = [GozcuItem(label: "text", box: [100, 10, 200, 30], text: "21:04"),
+                     GozcuItem(label: "button", box: [100, 400, 900, 460], text: nil)]
+        let screen = ScreenshotImporter.assemble(items: items, pixels: pixels, imageWidth: 390, imageHeight: 844, catalog: catalog)
         #expect(screen.elements.map(\.type) == [.button])
         #expect(screen.background?.color == "#000000")
     }
-
-    #if os(iOS)
-    @Test func recognizerReadsDrawnText() throws {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let rendered = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 200), format: format).image { _ in
-            UIColor.white.setFill()
-            UIRectFill(CGRect(x: 0, y: 0, width: 600, height: 200))
-            ("Hello World" as NSString).draw(at: CGPoint(x: 40, y: 70),
-                                             withAttributes: [.font: UIFont.systemFont(ofSize: 48),
-                                                              .foregroundColor: UIColor.black])
-        }
-        let lines = try TextRecognizer.lines(in: try #require(rendered.cgImage))
-        #expect(lines.contains { $0.text.localizedCaseInsensitiveContains("hello") })
-    }
-    #endif
 }

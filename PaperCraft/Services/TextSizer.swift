@@ -5,17 +5,20 @@
 
 import Foundation
 
-/// Görselden okunan yazıya, satırının yüksekliğine uyan yazı stilini seçer.
+/// Yazıya, kutusuna sığan en büyük stili seçer. `ml/build_usta.py` içindeki `text_style` ile birebir aynı kural.
 nonisolated enum TextSizer {
 
-    /// Sıkı bir yazı kutusunda harf boyu, satır yüksekliğinin yaklaşık bu kadarı.
-    static let glyphRatio = 0.85
+    /// Büyükten küçüğe stiller.
+    private static let styles: [TextFontStyle] = [.largeTitle, .title, .body, .caption]
 
-    /// Bir satırın yüksekliğine (point) sığan en büyük stil; hiçbiri sığmazsa en küçüğü.
-    /// Küçük olana yuvarlanır: yazı kutusundan taşmasın, "…" ile kesilmesin.
-    static func style(forLineHeight points: Double) -> TextFontStyle {
-        let glyph = points * glyphRatio
-        let styles: [TextFontStyle] = [.largeTitle, .title, .body, .caption]   // büyükten küçüğe
-        return styles.first { Double($0.pointSize) <= glyph } ?? .caption
+    /// Satır sayısı harf sayısından tahmin edilir (ortalama harf genişliği, punto'nun yarısı);
+    /// satırlar kutu yüksekliğine sığan ilk stil seçilir. Hiçbiri sığmazsa `.caption`.
+    static func style(for text: String, widthPoints: Double, heightPoints: Double) -> TextFontStyle {
+        for style in styles {
+            let size = Double(style.pointSize)
+            let lines = max(1, (Double(text.count) * 0.5 * size / max(widthPoints, 1)).rounded(.up))
+            if lines * size * 1.2 <= heightPoints * 1.05 { return style }
+        }
+        return .caption
     }
 }

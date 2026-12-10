@@ -86,7 +86,9 @@ struct ImportScreenCard: View {
             let screen = try await Task.detached(priority: .userInitiated) {
                 guard let image = Self.smallImage(from: data) else { throw CocoaError(.fileReadCorruptFile) }
                 let catalog = try ComponentCatalog.load().sized(for: device)
-                return try ScreenshotImporter.screen(from: image, catalog: catalog)
+                // Geçici: Task 5 adresi ayara bağlar
+                let client = GozcuClient(address: "127.0.0.1:8080")!
+                return try await ScreenshotImporter.screen(from: image, client: client, catalog: catalog)
             }.value
             finish(with: screen)
         } catch {
@@ -103,8 +105,8 @@ struct ImportScreenCard: View {
         onOpen(project.addScreen(elements: screen.elements, background: screen.background))
     }
 
-    /// Fotoğrafı en uzun kenarı 2048 px olacak şekilde, yönünü düzelterek açar. Model bunu kendisi
-    /// 1024'e küçültür; OCR küçük yazıları okuyabilsin diye bu boyut.
+    /// Fotoğrafı en uzun kenarı 2048 px olacak şekilde, yönünü düzelterek açar. İstemci bunu
+    /// sunucuya göndermeden önce kendisi küçültür; küçük yazılar kaybolmasın diye bu boyut.
     nonisolated private static func smallImage(from data: Data) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
