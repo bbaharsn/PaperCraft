@@ -8,9 +8,9 @@ VINS veri setiyle bir YOLO modeli eğitiyoruz. Model, ekran görüntüsündeki b
 **Neden:** Sistem Python'u 3.9, ultralytics için eski. Ayrı ortam projeyi temiz tutar. `uv` hızlı bir kurulum aracı.
 
 ```bash
-uv venv --python 3.12 ml/.venv
+uv venv --python 3.12 ml/.venv          # yalnızca eski YOLO adımları için; artık kullanılmıyor
 uv pip install --python ml/.venv/bin/python -r ml/requirements.txt
-ml/.venv/bin/python -m pytest -q ml     # testler
+ml/.venv-mlx/bin/python -m pytest -q ml # testler (YOLO ortamı silindi; testler MLX ortamında çalışır, bkz. bölüm 6)
 ```
 
 ## 2. Etiket eşlemesi
