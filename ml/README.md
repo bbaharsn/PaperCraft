@@ -122,13 +122,15 @@ Dönüşümde iki şey değişir: katman adları (`base_model.model.model.visual
 
 ### Gözcü sunucusu
 
-`mlx-vlm`'in hazır sunucusu OpenAI biçiminde (`POST /v1/chat/completions`) konuşur. Yalnızca bu Mac'ten erişilsin diye `127.0.0.1`'e bağlanır.
+`mlx-vlm`'in hazır sunucusu OpenAI biçiminde (`POST /v1/chat/completions`) konuşur. Telefon da erişebilsin diye `0.0.0.0`'a bağlanır.
 
 ```bash
-.venv-mlx/bin/python -m mlx_vlm.server --host 127.0.0.1 --port 8080 \
+.venv-mlx/bin/python -m mlx_vlm.server --host 0.0.0.0 --port 8080 \
   --model mlx-community/Qwen3-VL-8B-Instruct-8bit \
   --adapter-path data/muianno/gozcu_tam_v2/gozcu_lora_mlx
 .venv-mlx/bin/python gozcu_server_check.py 0031   # başka terminalde: bir ekran gönder, puanla
 ```
+
+> Ev ağındaki her cihaz erişebilir; yalnızca güvendiğin ağda aç. iPhone'da kartın "Gözcü adresi" düğmesine Mac'in adresini yaz (Sistem Ayarları › Wi-Fi › Ayrıntılar, ör. `192.168.1.24:8080`).
 
 İstemci görseli **621×1344**'e küçültür (eğitim boyutu), PNG + base64 olarak `image_url` içinde ve eğitimdeki prompt'la gönderir: `temperature 0`, `max_tokens 3000`.

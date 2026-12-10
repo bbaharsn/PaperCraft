@@ -18,20 +18,49 @@ struct ImportScreenCard: View {
     @State private var isPickingPhoto = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var isAnalysing = false
+    /// Çalışan analiz; İptal bunu iptal eder.
+    @State private var analysis: Task<Void, Never>?
+    @AppStorage("gozcuAddress") private var gozcuAddress = "127.0.0.1:8080"
+    @State private var isEditingAddress = false
+    @State private var addressDraft = ""
     /// Doluysa uyarı açık; içindeki yazı uyarının başlığı.
     @State private var alertMessage: String?
 
     var body: some View {
-        Button { isPickingPhoto = true } label: {
-            card
+        VStack(alignment: .leading, spacing: 6) {
+            Button { isPickingPhoto = true } label: {
+                card
+            }
+            .buttonStyle(.plain)
+            .disabled(isAnalysing)
+            .accessibilityLabel("Görselden sayfa ekle")
+            if isAnalysing {
+                Button("İptal") { analysis?.cancel() }
+                    .font(.system(size: 13, weight: .medium))
+            } else {
+                Button("Gözcü adresi") {
+                    addressDraft = gozcuAddress
+                    isEditingAddress = true
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.ink.opacity(0.5))
+                .buttonStyle(.plain)
+                .padding(.horizontal, 2)
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(isAnalysing)
-        .accessibilityLabel("Görselden sayfa ekle")
+        .alert("Gözcü adresi", isPresented: $isEditingAddress) {
+            TextField("127.0.0.1:8080", text: $addressDraft)
+                .autocorrectionDisabled()
+            Button("Kaydet") {
+                let trimmed = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { gozcuAddress = trimmed }
+            }
+            Button("Vazgeç", role: .cancel) {}
+        }
         .photosPicker(isPresented: $isPickingPhoto, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
-            Task { await importPhoto(item) }
+            analysis = Task { await importPhoto(item) }
         }
         .alert(alertMessage ?? "", isPresented: isShowingAlert) {
             Button("Tekrar dene") { isPickingPhoto = true }
@@ -51,7 +80,9 @@ struct ImportScreenCard: View {
                     if isAnalysing {
                         VStack(spacing: 10) {
                             ProgressView()
-                            Text("Analiz ediliyor…")
+                            Text("Gözcü bakıyor… yaklaşık 1 dakika")
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 8)
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(Theme.ink.opacity(0.7))
                         }
@@ -75,22 +106,30 @@ struct ImportScreenCard: View {
         isAnalysing = true
         defer {
             isAnalysing = false
+            analysis = nil
             pickerItem = nil   // aynı fotoğraf tekrar seçilebilsin
         }
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
+            guard let client = GozcuClient(address: gozcuAddress) else { throw GozcuError.unreachable }
             let device = project.device
-            // Veri yalnızca bu görevde yaşar; tam boy görsel hiç açılmaz, küçük hali okunur
-            let screen = try await Task.detached(priority: .userInitiated) {
-                guard let image = Self.smallImage(from: data) else { throw CocoaError(.fileReadCorruptFile) }
-                let catalog = try ComponentCatalog.load().sized(for: device)
-                // Geçici: Task 5 adresi ayara bağlar
-                let client = GozcuClient(address: "127.0.0.1:8080")!
-                return try await ScreenshotImporter.screen(from: image, client: client, catalog: catalog)
-            }.value
+            // Tam boy görsel hiç açılmaz, küçük hali okunur
+            guard let image = Self.smallImage(from: data) else { throw CocoaError(.fileReadCorruptFile) }
+            let catalog = try ComponentCatalog.load().sized(for: device)
+            // Bu Task içinde beklenir; İptal doğrudan istemciye ulaşır
+            let screen = try await ScreenshotImporter.screen(from: image, client: client, catalog: catalog)
+            try Task.checkCancellation()
             finish(with: screen)
+        } catch is CancellationError {
+            // İptalde mesaj yok
+        } catch let error as GozcuError {
+            switch error {
+            case .unreachable: alertMessage = "Gözcü'ye ulaşılamadı. Mac'te sunucu açık mı? (\(gozcuAddress))"
+            case .notReady: alertMessage = "Gözcü hâlâ açılıyor, biraz sonra tekrar dene."
+            case .unreadableAnswer: alertMessage = "Gözcü'nün cevabı okunamadı"
+            }
         } catch {
             alertMessage = "Görsel analiz edilemedi"
         }
