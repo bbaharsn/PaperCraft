@@ -32,6 +32,18 @@ struct MultiScreenTests {
         #expect(project.previewScreens.map(\.name) == ["Sayfa 1", "Sayfa 2", "Sayfa 3"])
     }
 
+    @Test func addScreenWithElementsStoresThem() throws {
+        let project = makeProject()
+        let catalog = try ComponentCatalog.load()
+        let e1 = try #require(catalog.makeElement(of: .button))
+        let e2 = try #require(catalog.makeElement(of: .text))
+
+        let record = project.addScreen(elements: [e1, e2])
+
+        #expect(record.screen?.elements == [e1, e2])
+        #expect(record.screen?.name == "Sayfa 2")
+    }
+
     @Test func pageNumberSkipsNamesInUse() {
         let project = makeProject()
         project.renameScreen(project.sortedScreens[0], to: "Sayfa 2")
