@@ -63,6 +63,22 @@ struct ScreenshotImportTests {
         #expect(screen.elements[0].properties.placeholder == "Search")
     }
 
+    @Test func tabBarWordsBecomeTabs() {
+        let screen = assemble([GozcuItem(label: "tabBar", box: [0, 900, 1000, 1000],
+                                         text: "Meetings Calling Search Messaging")])
+        let items = screen.elements[0].properties.items ?? []
+        #expect(items.map(\.text) == ["Meetings", "Calling", "Search", "Messaging"])
+        #expect(items.map(\.symbolName) == ["house", "magnifyingglass", "person", "circle"])
+    }
+
+    @Test func tabBarKeepsDefaultsWhenWordCountDoesNotFit() {
+        let defaults = catalog.makeElement(of: .tabBar)!.properties.items
+        for text in [nil, "Home", "A B C D E F"] {
+            let screen = assemble([GozcuItem(label: "tabBar", box: [0, 900, 1000, 1000], text: text)])
+            #expect(screen.elements[0].properties.items == defaults)
+        }
+    }
+
     @Test func unknownLabelsAreDropped() {
         let screen = assemble([GozcuItem(label: "unknown", box: [100, 300, 900, 350], text: nil),
                                GozcuItem(label: "checkbox", box: [100, 400, 900, 450], text: nil)])

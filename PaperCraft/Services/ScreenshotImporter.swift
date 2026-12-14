@@ -35,6 +35,10 @@ nonisolated enum ScreenshotImporter {
                 if let text { element.properties.placeholder = text }
             case .button, .navigationBar:
                 if let text { element.properties.text = text }
+            case .tabBar:
+                if let tabs = tabs(from: text, defaults: element.properties.items ?? []) {
+                    element.properties.items = tabs
+                }
             case .text:
                 let content = text ?? ""
                 element.properties.text = content
@@ -62,6 +66,17 @@ nonisolated enum ScreenshotImporter {
         }
         let background = pageColor.map { ScreenBackground(color: $0.hexString) }
         return ImportedScreen(elements: elements, background: background)
+    }
+
+    /// Gözcü sekme yazılarını boşlukla birleşik tek metin olarak verir ("Home Search Profile").
+    /// Her kelime bir sekme olur; ikonlar sıradaki varsayılandan, yetmezse `circle`.
+    /// Kelime sayısı izin verilen sekme sayısına uymazsa `nil`: varsayılan sekmeler kalır.
+    private static func tabs(from text: String?, defaults: [TabItem]) -> [TabItem]? {
+        let words = (text ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
+        guard TabItem.allowedCount.contains(words.count) else { return nil }
+        return words.enumerated().map { index, word in
+            TabItem(text: word, symbolName: index < defaults.count ? defaults[index].symbolName : "circle")
+        }
     }
 
     private static func clamp(_ value: Int) -> Int { min(max(value, 0), 1000) }
